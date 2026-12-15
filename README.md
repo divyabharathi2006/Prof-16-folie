@@ -1,7 +1,16 @@
 <!-- cinematic-vfx-2026:begin -->
-<p align="center">
-  <img src="./readme-vfx/cinematic-2026.svg" width="100%" alt="PROF 16 FOLIE — Cursor tracking and expressive portraits" />
-</p>
+<p align="center"><img src="./readme-vfx/cinematic-2026.svg" width="100%" alt="Project-specific animated artwork" /></p>
+
+<div align="center">
+
+### A portfolio that looks back
+
+[**Open the interactive experience**](https://divyabharathi2006.github.io/Prof-16-folie/)
+
+Move your pointer, switch between photo and doll, and explore the selected work.
+
+</div>
+
 <!-- cinematic-vfx-2026:end -->
 
 # Divyabharathi V · Interactive portfolio

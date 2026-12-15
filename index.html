@@ -8,8 +8,10 @@ header .portrait{right:5%;width:min(43vw,78svh);bottom:7%;aspect-ratio:1}
 footer .photo{border-radius:50%;background-size:145%;background-position:50% 4%}
 @media(max-width:760px){header .portrait{right:50%;bottom:3%;width:min(86vw,45svh);min-width:265px}h1{font-size:12vw}}
 @media(prefers-reduced-motion:reduce){.photo{transition:none}}
+header .portrait:has(.doll:not([hidden])){bottom:0;width:min(51vw,91svh);aspect-ratio:auto;right:1%}#switch{position:absolute;right:4%;top:5%;z-index:4;background:#fff9eb;border:none;font-size:13px}header .portrait svg{width:100%;height:auto} .doll[hidden],.photo[hidden]{display:none}
+@media(max-width:760px){header .portrait:has(.doll:not([hidden])){right:50%;width:min(100vw,52svh)}#switch{top:auto;bottom:12px;right:12px}}
 </style>
-<header id="home"><nav><b>DV.</b><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact ↗</a></nav><div class="intro">Hi, I’m<h1>Divyabharathi V</h1><p>I build Python applications for investigating security alerts, managing files and understanding how networks work.</p><div class="buttons"><a href="#work">View projects ↘</a><a href="#contact">Get in touch</a></div></div><div class="portrait"><div class="photo" role="img" aria-label="Divyabharathi V"></div></div></header>
+<header id="home"><nav><b>DV.</b><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact ↗</a></nav><div class="intro">Hi, I’m<h1>Divyabharathi V</h1><p>I build Python applications for investigating security alerts, managing files and understanding how networks work.</p><div class="buttons"><a href="#work">View projects ↘</a><a href="#contact">Get in touch</a></div></div><div class="portrait"><div class="photo" hidden role="img" aria-label="Divyabharathi V"></div><div class="doll" role="img" aria-label="Interactive doll following your pointer"></div></div><button id="switch">Show photo</button></header>
 <main id="about"><small>01 &nbsp; / &nbsp; About me</small><h2 id="words">I like following the clues in a network packet. My goal is to turn those details into tools that help people investigate security events.</h2>
 <div class="bands"><div>Python · Flask · FastAPI · Linux</div><div>DNS · Wireshark · TCP/IP · Git</div></div>
 <section id="work"><div class="tools"><small>02 / Selected work</small><button aria-label="Previous project">←</button><button aria-label="Next project">→</button></div><div class="rail"></div></section>
@@ -23,20 +25,59 @@ const words=document.getElementById('words'),path=document.querySelector('.path'
 words.innerHTML=words.textContent.split(' ').map(w=>'<span>'+w+' </span>').join('');
 function scrollEffects(){let h=innerHeight,y=words.getBoundingClientRect().top,k=reduced.matches?1:clamp((h-y)/(.55*h));[...words.children].forEach((s,i)=>s.style.opacity=.25+.75*clamp(k*words.children.length-i));let t=clamp((h-bands[0].getBoundingClientRect().top)/(h+180));bands.forEach((b,i)=>b.style.transform='translateX('+(reduced.matches?0:-30*(i?1-t:t))+'vw)');path.style.setProperty('--progress',(reduced.matches?1:clamp((h*.9-path.getBoundingClientRect().top)/path.offsetHeight))*80+'%')}
 onscroll=onresize=scrollEffects;scrollEffects();
-const portraits=document.querySelectorAll('.portrait');
-function reset(){portraits.forEach(el=>el.firstElementChild.style.transform='')}
-function follow(e){
- if(reduced.matches)return reset();
- portraits.forEach(el=>{
- const r=el.getBoundingClientRect();
- if(r.bottom<0||r.top>innerHeight)return;
- const x=clamp((e.clientX-r.left)/r.width)*2-1,y=clamp((e.clientY-r.top)/r.height)*2-1;
- el.firstElementChild.style.transform='perspective(1100px) rotateY('+x*5+'deg) rotateX('+(-y*4)+'deg)';
+const faces=[...document.querySelectorAll('.doll')].map((el,i)=>{
+const eye=d=>`<g transform="translate(${d*54} 0) scale(${d} 1)"><path d="M-36 0Q-6 -34 35 -8Q10 21 -36 0" fill="#fff8eb"/><g class="iris"><circle cy="-4" r="16" fill="#522b21"/><circle cy="-5" r="11" fill="#20151a"/><circle cx="-5" cy="-10" r="5" fill="white"/><circle cx="5" cy="1" r="2" fill="#fac289"/></g><path d="M-37 1Q-8 -35 34 -13L47 -19L36 -6Q5 -26 -37 1M-40 -38Q-10 -67 35 -39Q4 -53 -34 -30" fill="#30191a"/></g>`;
+el.innerHTML=`<svg viewBox="-70 0 700 640" aria-hidden="true"><defs><radialGradient id="skin${i}" cx=".43" cy=".42" r=".6"><stop stop-color="#ffce9f"/><stop offset=".74" stop-color="#ec986d"/><stop offset="1" stop-color="#ac4e3b"/></radialGradient><linearGradient id="hair${i}"><stop stop-color="#291923"/><stop offset=".55" stop-color="#503031"/><stop offset="1" stop-color="#1f1420"/></linearGradient></defs>
+<path fill="url(#hair${i})" d="M57 580C147 475 28 100 207 49Q273 14 339 40C522 65 415 449 520 580Z"/>
+<path fill="#b7d78f" d="M22 580Q36 469 174 434L222 414H338L386 434Q524 469 538 580"/>
+<path fill="#c67151" d="M226 325L220 425Q280 513 340 425L334 325Z"/><path d="M204 428Q280 539 356 428M104 580L94 525M456 580L466 525" fill="none" stroke="#85aa62" stroke-width="9"/>
+<g class="head">${[140,420].map(x=>`<ellipse cx="${x}" cy="282" rx="26" ry="42" fill="#d67b59"/><g fill="#ffe196" stroke="#ad6926" stroke-width="3"><circle cx="${x}" cy="317" r="9"/><path d="M${x-16} 353q16 -58 32 0Z"/><circle cx="${x}" cy="359" r="5"/></g>`).join('')}
+<path fill="url(#skin${i})" d="M134 213C132 5 428 5 426 213Q424 342 333 396Q280 428 227 396Q136 342 134 213"/>
+<g class="features" transform="translate(280 244)">
+${eye(-1)}${eye(1)}<g fill="#e95550" opacity=".22"><ellipse cx="-84" cy="40" rx="35" ry="18"/><ellipse cx="84" cy="40" rx="35" ry="18"/></g>
+<path d="M4 16Q25 53 -12 50" fill="none" stroke="#bc5941" stroke-width="4" stroke-linecap="round"/><path fill="#b23c3e" d="M-42 78Q-15 77 0 73Q16 78 42 78Q1 126 -42 78"/><path fill="white" d="M-35 80Q0 87 35 80Q0 103 -35 80"/><circle cy="-47" r="5" fill="#a22d27"/></g>
+<path fill="url(#hair${i})" d="M128 304Q43 47 248 26Q459 -12 457 228L429 313Q420 177 294 125L248 81Q239 164 158 191Z"/>
+<path fill="none" stroke="#975c49" opacity=".44" stroke-width="6" stroke-linecap="round" d="M140 159Q175 64 237 57M158 161Q206 132 228 88M276 62Q391 61 422 166M291 86Q321 122 371 140"/></g><path d="M22 579H538L550 650H10Z" fill="#b7d78f"/><path d="M390 441L216 646H306L446 461" fill="#e9f5cf" stroke="#fffbea" stroke-width="6"/>
+${[-1,1].map(d=>`<g class="arm" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#9f563c" stroke-width="53"/><path stroke="#eda077" stroke-width="49"/><path stroke="#acd181" stroke-width="68"/><g class="hand" fill="#efab80" stroke="#ad5d42" stroke-width="2"><path d="M-12 -20Q4 -36 23 -26L59 -25Q71 -19 59 -11L31 -9Q48 -3 37 6Q43 15 31 18Q31 30 12 26L-12 19Z"/><path d="M-6 -18Q4 -50 14 -40Q18 -37 11 -23" fill="#f4b18a"/><path d="M31 -9L19 -8M37 6L20 4M31 18L17 15" fill="none"/><path d="M-12 -22V22" stroke="#ffdf80" stroke-width="9"/></g></g>`).join('')}</svg>`;
+return {el,h:el.querySelector('.head'),f:el.querySelector('.features'),eyes:el.querySelectorAll('.iris'),x:0,y:0}});
+
+const avatar=faces[0],arms=[...avatar.el.querySelectorAll('.arm')],hero=document.querySelector('header'),toggle=document.querySelector('#switch');
+let target=null,idle,raf=0,tx=280,ty=244,reach=0,prev=0;
+function draw(now){
+ raf=0;
+ const dt=Math.min(50,now-prev||16);prev=now;
+ const k=1-Math.exp(-dt/85), active=target&&!reduced.matches;
+ const box=avatar.el.getBoundingClientRect();
+ if(!box.width)return;
+ const point=active?{x:(target.x-box.left)*700/box.width-70,y:(target.y-box.top)*640/box.height}:{x:280,y:244};
+ tx+=(point.x-tx)*k;ty+=(point.y-ty)*k;reach+=((active?1:0)-reach)*k;
+ const dx=tx-280,dy=ty-244,l=Math.max(1,Math.hypot(dx,dy)),m=clamp((l-35)/125),x=dx/l*m,y=dy/l*m;
+ avatar.h.setAttribute('transform','translate('+x*12+' '+y*8+') rotate('+x*4+' 280 390)');
+ avatar.f.setAttribute('transform','translate('+(280+x*21)+' '+(244+y*18)+')');
+ avatar.eyes.forEach(e=>e.setAttribute('transform','translate('+x*8+' '+y*5+')'));
+ arms.forEach((arm,i)=>{
+ const d=i?1:-1,sx=280+d*150,sy=500;
+ const weight=reach*(.72+.28*clamp(.5+d*dx/300));
+ let vx=d*46*(1-weight)+(tx+d*58-sx)*weight,vy=79*(1-weight)+(ty-sy)*weight;
+ if(Math.abs(vx)+Math.abs(vy)<1)vx=d;
+ const len=Math.max(1,Math.hypot(vx,vy)),r=Math.max(72,Math.min(169,len)),u=vx/len,v=vy/len;
+ const wx=Math.max(2,Math.min(558,sx+u*r)),wy=Math.min(590,sy+v*r);
+ const ax=wx-sx,ay=wy-sy,q=Math.max(1,Math.hypot(ax,ay)),bend=Math.sqrt(Math.max(0,86*86-q*q/4));
+ const ex=sx+ax/2-d*ay/q*bend,ey=sy+ay/2+d*ax/q*bend;
+ const line='M'+sx+' '+sy+' L'+ex+' '+ey+' L'+wx+' '+wy;
+ for(let j=0;j<2;j++)arm.children[j].setAttribute('d',line);
+ arm.children[2].setAttribute('d','M'+sx+' '+sy+' L'+(sx+.58*(ex-sx))+' '+(sy+.58*(ey-sy)));
+ const angle=Math.atan2((ty-wy)*weight-40*(1-weight),(tx-wx)*weight-d*80*(1-weight))*180/Math.PI;
+ arm.lastElementChild.setAttribute('transform','translate('+wx+' '+wy+') rotate('+angle+') scale(1 '+(-d)+')');
  });
+ if(Math.abs(tx-point.x)+Math.abs(ty-point.y)>.15||Math.abs(reach-(active?1:0))>.002)wake()
 }
-addEventListener('pointermove',follow);
-addEventListener('pointerdown',follow);
-document.addEventListener('pointerleave',reset);
-addEventListener('pointerup',e=>{if(e.pointerType==='touch')reset()});
-reduced.addEventListener('change',reset);
+function wake(){if(!raf)raf=requestAnimationFrame(draw)}
+function rest(){target=null;wake()}
+function aim(e){if(reduced.matches||scrollY>=hero.offsetHeight||avatar.el.hidden)return;target={x:e.clientX,y:e.clientY};wake()}
+addEventListener('pointermove',aim);addEventListener('pointerdown',aim);
+addEventListener('pointerup',e=>{if(e.pointerType==='touch'){clearTimeout(idle);idle=setTimeout(rest,1300)}});
+document.addEventListener('pointerleave',rest);addEventListener('blur',rest);addEventListener('resize',rest);reduced.addEventListener('change',rest);
+toggle.onclick=()=>{avatar.el.hidden=!avatar.el.hidden;avatar.el.previousElementSibling.hidden=!avatar.el.hidden;toggle.textContent=avatar.el.hidden?'Show doll':'Show photo';rest()};
+wake();
 </script></html>

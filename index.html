@@ -26,7 +26,7 @@ words.innerHTML=words.textContent.split(' ').map(w=>'<span>'+w+' </span>').join(
 function scrollEffects(){let h=innerHeight,y=words.getBoundingClientRect().top,k=reduced.matches?1:clamp((h-y)/(.55*h));[...words.children].forEach((s,i)=>s.style.opacity=.25+.75*clamp(k*words.children.length-i));let t=clamp((h-bands[0].getBoundingClientRect().top)/(h+180));bands.forEach((b,i)=>b.style.transform='translateX('+(reduced.matches?0:-30*(i?1-t:t))+'vw)');path.style.setProperty('--progress',(reduced.matches?1:clamp((h*.9-path.getBoundingClientRect().top)/path.offsetHeight))*80+'%')}
 onscroll=onresize=scrollEffects;scrollEffects();
 const faces=[...document.querySelectorAll('.doll')].map((el,i)=>{
-const eye=d=>`<g transform="translate(${d*54} 0) scale(${d} 1)"><path d="M-36 0Q-6 -34 35 -8Q10 21 -36 0" fill="#fff8eb"/><g class="iris"><circle cy="-4" r="16" fill="#522b21"/><circle cy="-5" r="11" fill="#20151a"/><circle cx="-5" cy="-10" r="5" fill="white"/><circle cx="5" cy="1" r="2" fill="#fac289"/></g><path d="M-37 1Q-8 -35 34 -13L47 -19L36 -6Q5 -26 -37 1M-40 -38Q-10 -67 35 -39Q4 -53 -34 -30" fill="#30191a"/></g>`;
+const eye=d=>`<g transform="translate(${d*54} 0) scale(${d} 1)"><path d="M-36 0Q-6 -34 35 -8Q10 21 -36 0" fill="#fff8eb"/><clipPath id="lid${i}_${d}"><path d="M-36 0Q-6 -34 35 -8Q10 21 -36 0"/></clipPath><g clip-path="url(#lid${i}_${d})"><g class="iris" data-side="${d}"><circle cy="-4" r="16" fill="#522b21"/><circle cy="-5" r="11" fill="#20151a"/><circle cx="-5" cy="-10" r="5" fill="white"/><circle cx="5" cy="1" r="2" fill="#fac289"/></g></g><path d="M-37 1Q-8 -35 34 -13L47 -19L36 -6Q5 -26 -37 1M-40 -38Q-10 -67 35 -39Q4 -53 -34 -30" fill="#30191a"/></g>`;
 el.innerHTML=`<svg viewBox="-70 0 700 640" aria-hidden="true"><defs><radialGradient id="skin${i}" cx=".43" cy=".42" r=".6"><stop stop-color="#ffce9f"/><stop offset=".74" stop-color="#ec986d"/><stop offset="1" stop-color="#ac4e3b"/></radialGradient><linearGradient id="hair${i}"><stop stop-color="#291923"/><stop offset=".55" stop-color="#503031"/><stop offset="1" stop-color="#1f1420"/></linearGradient></defs>
 <path fill="url(#hair${i})" d="M57 580C147 475 28 100 207 49Q273 14 339 40C522 65 415 449 520 580Z"/>
 <path fill="#b7d78f" d="M22 580Q36 469 174 434L222 414H338L386 434Q524 469 538 580"/>
@@ -46,15 +46,17 @@ let target=null,idle,raf=0,tx=280,ty=244,reach=0,prev=0;
 function draw(now){
  raf=0;
  const dt=Math.min(50,now-prev||16);prev=now;
- const k=1-Math.exp(-dt/85), active=target&&!reduced.matches;
- const box=avatar.el.getBoundingClientRect();
+ const k=1-Math.exp(-dt/62), active=target&&!reduced.matches;
+ const box=avatar.el.querySelector("svg").getBoundingClientRect();
  if(!box.width)return;
  const point=active?{x:(target.x-box.left)*700/box.width-70,y:(target.y-box.top)*640/box.height}:{x:280,y:244};
  tx+=(point.x-tx)*k;ty+=(point.y-ty)*k;reach+=((active?1:0)-reach)*k;
  const dx=tx-280,dy=ty-244,l=Math.max(1,Math.hypot(dx,dy)),m=clamp((l-35)/125),x=dx/l*m,y=dy/l*m;
  avatar.h.setAttribute('transform','translate('+x*12+' '+y*8+') rotate('+x*4+' 280 390)');
  avatar.f.setAttribute('transform','translate('+(280+x*21)+' '+(244+y*18)+')');
- avatar.eyes.forEach(e=>e.setAttribute('transform','translate('+x*8+' '+y*5+')'));
+ // Cancel the mirrored eye's horizontal axis so both pupils track together.
+ const gaze=clamp((l-18)/85)/l;
+ avatar.eyes.forEach(e=>e.setAttribute('transform','translate('+(Number(e.dataset.side)*dx*gaze*12)+' '+(dy*gaze*6)+')'));
  arms.forEach((arm,i)=>{
  const d=i?1:-1,sx=280+d*150,sy=500;
  const weight=reach*(.72+.28*clamp(.5+d*dx/300));
@@ -74,7 +76,7 @@ function draw(now){
 }
 function wake(){if(!raf)raf=requestAnimationFrame(draw)}
 function rest(){target=null;wake()}
-function aim(e){if(reduced.matches||scrollY>=hero.offsetHeight||avatar.el.hidden)return;target={x:e.clientX,y:e.clientY};wake()}
+function aim(e){clearTimeout(idle);if(reduced.matches||scrollY>=hero.offsetHeight||avatar.el.hidden)return;target={x:e.clientX,y:e.clientY};wake()}
 addEventListener('pointermove',aim);addEventListener('pointerdown',aim);
 addEventListener('pointerup',e=>{if(e.pointerType==='touch'){clearTimeout(idle);idle=setTimeout(rest,1300)}});
 document.addEventListener('pointerleave',rest);addEventListener('blur',rest);addEventListener('resize',rest);reduced.addEventListener('change',rest);

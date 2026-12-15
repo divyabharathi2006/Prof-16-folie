@@ -10,8 +10,8 @@ footer .photo{border-radius:50%;background-size:145%;background-position:50% 4%}
 @media(prefers-reduced-motion:reduce){.photo{transition:none}}
 header .portrait:has(.doll:not([hidden])){bottom:0;width:min(51vw,91svh);aspect-ratio:auto;right:1%}#switch{position:absolute;right:4%;top:5%;z-index:4;background:#fff9eb;border:none;font-size:13px}header .portrait svg{width:100%;height:auto} .doll[hidden],.photo[hidden]{display:none}
 @media(max-width:760px){header .portrait:has(.doll:not([hidden])){right:50%;width:min(100vw,52svh)}#switch{top:auto;bottom:12px;right:12px}}
-</style>
-<header id="home"><nav><b>DV.</b><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact ↗</a></nav><div class="intro">Hi, I’m<h1>Divyabharathi V</h1><p>I build Python applications for investigating security alerts, managing files and understanding how networks work.</p><div class="buttons"><a href="#work">View projects ↘</a><a href="#contact">Get in touch</a></div></div><div class="portrait"><div class="photo" hidden role="img" aria-label="Divyabharathi V"></div><div class="doll" role="img" aria-label="Interactive doll following your pointer"></div></div><button id="switch">Show photo</button></header>
+.photo{position:relative;overflow:hidden}.photo canvas{position:absolute;width:100%;height:100%;left:0;top:0}footer .photo canvas{width:145%;height:145%;left:-22.5%;top:-1.8%}</style>
+<header id="home"><nav><b>DV.</b><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact ↗</a></nav><div class="intro">Hi, I’m<h1>Divyabharathi V</h1><p>I build Python applications for investigating security alerts, managing files and understanding how networks work.</p><div class="buttons"><a href="#work">View projects ↘</a><a href="#contact">Get in touch</a></div></div><div class="portrait"><div class="photo" role="img" aria-label="Divyabharathi V"></div><div class="doll" hidden role="img" aria-label="Interactive doll following your pointer"></div></div><button id="switch">Show doll</button></header>
 <main id="about"><small>01 &nbsp; / &nbsp; About me</small><h2 id="words">I like following the clues in a network packet. My goal is to turn those details into tools that help people investigate security events.</h2>
 <div class="bands"><div>Python · Flask · FastAPI · Linux</div><div>DNS · Wireshark · TCP/IP · Git</div></div>
 <section id="work"><div class="tools"><small>02 / Selected work</small><button aria-label="Previous project">←</button><button aria-label="Next project">→</button></div><div class="rail"></div></section>
@@ -82,4 +82,67 @@ addEventListener('pointerup',e=>{if(e.pointerType==='touch'){clearTimeout(idle);
 document.addEventListener('pointerleave',rest);addEventListener('blur',rest);addEventListener('resize',rest);reduced.addEventListener('change',rest);
 toggle.onclick=()=>{avatar.el.hidden=!avatar.el.hidden;avatar.el.previousElementSibling.hidden=!avatar.el.hidden;toggle.textContent=avatar.el.hidden?'Show doll':'Show photo';rest()};
 wake();
+
+const sourcePhoto=new Image();
+const photos=[...document.querySelectorAll('.photo')];
+sourcePhoto.onload=()=>{
+ const src=document.createElement('canvas');
+ src.width=sourcePhoto.naturalWidth;src.height=sourcePhoto.naturalHeight;
+ const sc=src.getContext('2d',{willReadFrequently:true});sc.drawImage(sourcePhoto,0,0);
+ // Coordinates are measured in the original 1536px portrait.
+ const patches=[[580,360],[735,389]].map(([x,y],i)=>{
+ const w=76,h=40,original=sc.getImageData(x,y,w,h),out=sc.createImageData(w,h);
+ const center=i?46:39;
+ const rows=i?[[4,19,20],[12,15,22],[22,10,25],[32,8,28],[43,9,30],[54,14,31],[65,21,30],[72,27,28]]:[[4,16,18],[11,11,24],[22,8,28],[32,7,30],[43,8,31],[55,13,31],[64,20,31],[71,29,30]];
+ const pixels=[];
+ for(let j=1;j<rows.length;j++){
+ const [a,t,b]=rows[j-1],[z,u,v]=rows[j];
+ for(let col=a;col<z;col++){
+ const f=(col-a)/(z-a),top=t+(u-t)*f,bottom=b+(v-b)*f;
+ for(let row=Math.ceil(top);row<bottom;row++){
+ const edge=Math.min(row-top,bottom-row);
+ const fade=clamp(edge/6)*clamp((col-4)/12)*clamp((71-col)/12);
+ pixels.push([col,row,fade*clamp((34-Math.abs(col-center))/17),fade]);
+ }}}
+ return {x,y,w,h,pixels,original,out}
+ });
+ const views=photos.map(el=>{const c=document.createElement('canvas');c.width=c.height=1536;el.append(c);return {c,ctx:c.getContext('2d'),x:0,y:0}});
+ function paint(ctx,gx,gy){
+ for(const {x,y,w,h,pixels,original,out} of patches){
+ const data=original.data,dst=out.data;
+ dst.set(data);
+ for(const [col,row,wx,wy] of pixels){
+ const sx=col-gx*wx*6.5,sy=row-gy*wy*3.6;
+ const a=Math.floor(sx),b=Math.floor(sy),fx=sx-a,fy=sy-b;
+ const k=4*(b*w+a),d=4*(row*w+col);
+ for(let ch=0;ch<3;ch++){
+ const p=k+ch,q=p+w*4;
+ dst[d+ch]=((1-fx)*data[p]+fx*data[p+4])*(1-fy)+((1-fx)*data[q]+fx*data[q+4])*fy;
+ }}
+ ctx.putImageData(out,x,y);
+ }}
+ let pointer=null,pending=0,timer;
+ function schedule(){if(!pending)pending=requestAnimationFrame(update)}
+ function update(){
+ pending=0;
+ for(const v of views){
+ const r=v.c.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)continue;
+ const dx=pointer?pointer.x-r.left-r.width*700/1536:0,dy=pointer?pointer.y-r.top-r.height*394/1536:0;
+ const distance=Math.hypot(dx,dy),gain=reduced.matches?0:clamp((distance/r.width-.04)/.28)/Math.max(1,distance);
+ const x=dx*gain,y=dy*gain;
+ v.x+=(x-v.x)*.27;v.y+=(y-v.y)*.27;
+ if(Math.abs(v.x-x)+Math.abs(v.y-y)>.005)schedule();
+ else {v.x=x;v.y=y}
+ if(!v.x&&!v.y)v.ctx.clearRect(575,350,245,90);else paint(v.ctx,v.x,v.y);
+ }}
+ function followPhoto(e){clearTimeout(timer);pointer={x:e.clientX,y:e.clientY};schedule()}
+ function releasePhoto(){pointer=null;schedule()}
+ for(const event of ['pointermove','pointerdown'])addEventListener(event,followPhoto);
+ addEventListener('pointerup',e=>{if(e.pointerType==='touch')timer=setTimeout(releasePhoto,1500)});
+ document.addEventListener('pointerleave',releasePhoto);
+ addEventListener('blur',releasePhoto);addEventListener('pointercancel',releasePhoto);
+ addEventListener('resize',schedule);addEventListener('scroll',schedule,{passive:true});
+ toggle.addEventListener('click',releasePhoto);reduced.addEventListener('change',releasePhoto);
+};
+sourcePhoto.src=getComputedStyle(photos[0]).backgroundImage.slice(4,-1).replace(/["']/g,'');
 </script></html>

@@ -1,3 +1,9 @@
+<!-- cinematic-vfx-2026:begin -->
+<p align="center">
+  <img src="./readme-vfx/cinematic-2026.svg" width="100%" alt="PROF 16 FOLIE — Cursor tracking and expressive portraits" />
+</p>
+<!-- cinematic-vfx-2026:end -->
+
 # Divyabharathi V · Interactive portfolio
 
 [**Open the live portfolio ↗**](https://divyabharathi2006.github.io/Prof-16-folie/) · [Source](index.html) · [Deployment history](https://github.com/divyabharathi2006/Prof-16-folie/actions/workflows/static.yml)
